@@ -42,6 +42,15 @@ async function verifyServiceWorker(appDirectory, expectedCache) {
         cacheNames.push(name);
         return cache;
       },
+      async keys() {
+        return [...existingCaches];
+      },
+      async delete(name) {
+        deletedCaches.push(name);
+        const index = existingCaches.indexOf(name);
+        if (index >= 0) existingCaches.splice(index, 1);
+        return true;
+      },
       async match(request) {
         return request === './index.html' ? cachedResponse : undefined;
       }
@@ -78,6 +87,9 @@ async function verifyServiceWorker(appDirectory, expectedCache) {
   assert.equal(claimed, true, appDirectory + ': clients.claim not called');
   const expectedOldCache = appDirectory === 'LUMEN_PWA' ? 'lottery-539-v011' : 'lottery-4star-v011';
   assert.deepEqual(deletedCaches, [expectedOldCache]);
+  const otherAppCache = appDirectory === 'LUMEN_PWA' ? 'lottery-4star-v011' : 'lottery-539-v011';
+  assert.ok(existingCaches.includes(otherAppCache), appDirectory + ': another app cache was removed');
+  assert.ok(existingCaches.includes('unrelated-cache'), appDirectory + ': unrelated cache was removed');
 
   let cachedFetchPromise;
   handlers.get('fetch')({
