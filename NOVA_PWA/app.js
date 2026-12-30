@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const initialState = () => ({ history: [], draws: [], current: [] });
 
 function validNumbers(value) {
-  return C.game === "539" ? /^\\d{10}$/.test(value) : /^\\d{4}$/.test(value);
+  return C.game === "539" ? /^\d{10}$/.test(value) : /^\d{4}$/.test(value);
 }
 function normalizeLoadedState(value) {
   if (!value || typeof value !== "object") return initialState();
@@ -18,7 +18,7 @@ function normalizeLoadedState(value) {
     if (C.game === "539") return Array.isArray(d.numbers) && d.numbers.length === 5 &&
       d.numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 39) &&
       new Set(d.numbers).size === 5;
-    return typeof d.result === "string" && /^\\d{4}$/.test(d.result);
+    return typeof d.result === "string" && /^\d{4}$/.test(d.result);
   }) : [];
   state.current = Array.isArray(value.current)
     ? value.current.filter(x => validNumbers(String(x))).slice(0, 2).map(String)
@@ -105,7 +105,7 @@ function downloadFile(name, content, type) {
 }
 function csvCell(value) {
   let text = String(value ?? "");
-  if (/^[\\s]*[=+\\-@]/.test(text)) text = "'" + text;
+  if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 function toCsv(rows) { return rows.map(row => row.map(csvCell).join(",")).join("\r\n"); }
@@ -127,7 +127,7 @@ $("export").onclick = () => downloadFile(
 );
 function parseCsv(text) {
   const rows = []; let row = [], field = "", quoted = false;
-  text = text.replace(/^\\uFEFF/, "");
+  text = text.replace(/^\uFEFF/, "");
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (quoted) {
@@ -185,7 +185,7 @@ $("drawfile").onchange = async event => {
         return { period, date, numbers: numbers.sort((a, b) => a - b) };
       }
       const result = row.result || row.numbers || "";
-      if (!/^\\d{4}$/.test(result)) throw new Error("四星彩必須是四位數字，保留前導零");
+      if (!/^\d{4}$/.test(result)) throw new Error("四星彩必須是四位數字，保留前導零");
       return { period, date, result };
     });
     const merged = new Map(S.draws.map(draw => [String(draw.period), draw]));
