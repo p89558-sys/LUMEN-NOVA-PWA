@@ -15,6 +15,10 @@ async function verifyServiceWorker(appDirectory, expectedCache) {
 
   const handlers = new Map();
   const cacheNames = [];
+  const deletedCaches = [];
+  const existingCaches = ['lottery-539-v011', 'lottery-4star-v011', 'unrelated-cache'];
+  let claimed = false;
+  let skipped = false;
   const precachedUrls = [];
   const cachedResponse = { source: 'cache' };
   const networkResponse = { source: 'network' };
@@ -29,7 +33,9 @@ async function verifyServiceWorker(appDirectory, expectedCache) {
     self: {
       addEventListener(eventName, handler) {
         handlers.set(eventName, handler);
-      }
+      },
+      skipWaiting() { skipped = true; return Promise.resolve(); },
+      clients: { claim: async () => { claimed = true; } }
     },
     caches: {
       async open(name) {
@@ -60,10 +66,18 @@ async function verifyServiceWorker(appDirectory, expectedCache) {
   await installPromise;
 
   assert.deepEqual(cacheNames, [expectedCache]);
+  assert.equal(skipped, true, appDirectory + ': skipWaiting not called');
   assert.deepEqual(
     precachedUrls,
     ['./', './index.html', './style.css', './app.js', './manifest.webmanifest']
   );
+
+  let activatePromise;
+  handlers.get('activate')({ waitUntil(promise) { activatePromise = promise; } });
+  await activatePromise;
+  assert.equal(claimed, true, appDirectory + ': clients.claim not called');
+  const expectedOldCache = appDirectory === 'LUMEN_PWA' ? 'lottery-539-v011' : 'lottery-4star-v011';
+  assert.deepEqual(deletedCaches, [expectedOldCache]);
 
   let cachedFetchPromise;
   handlers.get('fetch')({
@@ -90,14 +104,15 @@ async function verifyServiceWorker(appDirectory, expectedCache) {
     install: 'PASS',
     precachedAssets: precachedUrls.length,
     cacheHit: 'PASS',
-    networkFallback: 'PASS'
+    networkFallback: 'PASS',
+    activationScopedCleanup: 'PASS'
   };
 }
 
 (async () => {
   const results = [];
-  results.push(await verifyServiceWorker('LUMEN_PWA', 'lottery-539-v011'));
-  results.push(await verifyServiceWorker('NOVA_PWA', 'lottery-4star-v011'));
+  results.push(await verifyServiceWorker('LUMEN_PWA', 'lottery-539-v012'));
+  results.push(await verifyServiceWorker('NOVA_PWA', 'lottery-4star-v012'));
   process.stdout.write(JSON.stringify({
     node: process.version,
     results
