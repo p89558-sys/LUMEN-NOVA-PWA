@@ -23,6 +23,7 @@ function browserHarness(source, game) {
     },
     createElement() { return { href: "", download: "", click() {} }; }
   };
+  getElementById("candidatePeriod");
   const context = {
     document,
     localStorage: {
